@@ -1,104 +1,150 @@
-// ===== LANGUAGE TOGGLE =====
-let currentLang = 'en';
+/* ============================================
+   HARMOI - Main JavaScript
+   ============================================ */
 
-function setLanguage(lang) {
-  currentLang = lang;
-  const toggle = document.getElementById('langToggle');
-  toggle.textContent = lang === 'en' ? '中文' : 'EN';
+document.addEventListener('DOMContentLoaded', () => {
+    // --- Language Toggle ---
+    let currentLang = 'en';
+    const langToggle = document.getElementById('langToggle');
+    const announcementText = document.getElementById('announcementText');
 
-  // Update all bilingual elements
-  document.querySelectorAll('[data-zh][data-en]').forEach(el => {
-    el.textContent = lang === 'en' ? el.getAttribute('data-en') : el.getAttribute('data-zh');
-  });
+    const announcementMessages = {
+        en: 'FREE WORLDWIDE SHIPPING ON ORDERS $99+',
+        zh: '订单满 $99 全球免费配送'
+    };
 
-  // Update html lang
-  document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
-
-  // Update placeholders
-  const emailInput = document.querySelector('.email-input');
-  if (emailInput) {
-    emailInput.placeholder = lang === 'en' ? 'your@email.com' : '您的邮箱地址';
-  }
-}
-
-document.getElementById('langToggle').addEventListener('click', () => {
-  setLanguage(currentLang === 'en' ? 'zh' : 'en');
-});
-
-// ===== NAVBAR SCROLL =====
-const navbar = document.getElementById('navbar');
-window.addEventListener('scroll', () => {
-  if (window.scrollY > 20) {
-    navbar.classList.add('scrolled');
-  } else {
-    navbar.classList.remove('scrolled');
-  }
-});
-
-// ===== HAMBURGER MENU =====
-const hamburger = document.getElementById('hamburger');
-const mobileMenu = document.getElementById('mobileMenu');
-
-hamburger.addEventListener('click', () => {
-  mobileMenu.classList.toggle('open');
-});
-
-mobileMenu.querySelectorAll('a').forEach(link => {
-  link.addEventListener('click', () => {
-    mobileMenu.classList.remove('open');
-  });
-});
-
-// ===== SMOOTH SCROLL =====
-document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-  anchor.addEventListener('click', function(e) {
-    const href = this.getAttribute('href');
-    if (href === '#') return;
-    const target = document.querySelector(href);
-    if (target) {
-      e.preventDefault();
-      const offset = 80;
-      const top = target.getBoundingClientRect().top + window.scrollY - offset;
-      window.scrollTo({ top, behavior: 'smooth' });
+    function switchLanguage(lang) {
+        currentLang = lang;
+        document.querySelectorAll('[data-en]').forEach(el => {
+            const text = el.getAttribute(`data-${lang}`);
+            if (text) el.textContent = text;
+        });
+        langToggle.textContent = lang === 'en' ? '中文' : 'EN';
+        announcementText.textContent = announcementMessages[lang];
+        document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
     }
-  });
-});
 
-// ===== COURSE NOTIFY BUTTONS =====
-document.querySelectorAll('.btn-notify').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.getElementById('notifyModal').classList.add('open');
-  });
-});
+    langToggle.addEventListener('click', () => {
+        switchLanguage(currentLang === 'en' ? 'zh' : 'en');
+    });
 
-// ===== EMAIL SIGNUP FORM =====
-function handleSignup(e) {
-  e.preventDefault();
-  document.getElementById('notifyModal').classList.add('open');
-}
+    // --- Header Scroll Effect ---
+    const header = document.getElementById('header');
+    let lastScroll = 0;
+    window.addEventListener('scroll', () => {
+        const currentScroll = window.pageYOffset;
+        if (currentScroll > 50) {
+            header.classList.add('scrolled');
+        } else {
+            header.classList.remove('scrolled');
+        }
+        lastScroll = currentScroll;
+    });
 
-function closeModal() {
-  document.getElementById('notifyModal').classList.remove('open');
-}
+    // --- Mobile Menu Toggle ---
+    const mobileToggle = document.getElementById('mobileToggle');
+    const navLinks = document.getElementById('navLinks');
 
-// Close modal on backdrop click
-document.getElementById('notifyModal').addEventListener('click', function(e) {
-  if (e.target === this) closeModal();
-});
+    mobileToggle.addEventListener('click', () => {
+        navLinks.classList.toggle('active');
+        const spans = mobileToggle.querySelectorAll('span');
+        if (navLinks.classList.contains('active')) {
+            spans[0].style.transform = 'rotate(45deg) translate(5px, 5px)';
+            spans[1].style.opacity = '0';
+            spans[2].style.transform = 'rotate(-45deg) translate(5px, -5px)';
+        } else {
+            spans[0].style.transform = 'none';
+            spans[1].style.opacity = '1';
+            spans[2].style.transform = 'none';
+        }
+    });
 
-// ===== SCROLL REVEAL =====
-const observer = new IntersectionObserver((entries) => {
-  entries.forEach(entry => {
-    if (entry.isIntersecting) {
-      entry.target.style.opacity = '1';
-      entry.target.style.transform = 'translateY(0)';
+    // Close mobile menu on link click
+    navLinks.querySelectorAll('a').forEach(link => {
+        link.addEventListener('click', () => {
+            navLinks.classList.remove('active');
+            const spans = mobileToggle.querySelectorAll('span');
+            spans[0].style.transform = 'none';
+            spans[1].style.opacity = '1';
+            spans[2].style.transform = 'none';
+        });
+    });
+
+    // --- Scroll Animations ---
+    const observerOptions = {
+        threshold: 0.1,
+        rootMargin: '0px 0px -50px 0px'
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('visible');
+                observer.unobserve(entry.target);
+            }
+        });
+    }, observerOptions);
+
+    // Add fade-in class to elements
+    const animateElements = document.querySelectorAll(
+        '.section-header, .product-card, .gift-card-item, .story-image, .story-content, ' +
+        '.offering-card, .howto-step, .community-card, .gift-content, .mission-content, ' +
+        '.newsletter-content'
+    );
+    animateElements.forEach((el, index) => {
+        el.classList.add('fade-in');
+        el.style.transitionDelay = `${(index % 4) * 0.1}s`;
+        observer.observe(el);
+    });
+
+    // --- Smooth Scroll for Anchor Links ---
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function (e) {
+            e.preventDefault();
+            const target = document.querySelector(this.getAttribute('href'));
+            if (target) {
+                const headerHeight = header.offsetHeight;
+                const targetPosition = target.getBoundingClientRect().top + window.pageYOffset - headerHeight;
+                window.scrollTo({
+                    top: targetPosition,
+                    behavior: 'smooth'
+                });
+            }
+        });
+    });
+
+    // --- Newsletter Form ---
+    const newsletterForm = document.querySelector('.newsletter-form');
+    if (newsletterForm) {
+        newsletterForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const input = newsletterForm.querySelector('input');
+            const btn = newsletterForm.querySelector('button');
+            if (input.value) {
+                btn.textContent = currentLang === 'en' ? 'Subscribed!' : '已订阅！';
+                btn.style.background = 'var(--color-accent)';
+                input.value = '';
+                setTimeout(() => {
+                    btn.textContent = currentLang === 'en' ? 'Subscribe' : '订阅';
+                    btn.style.background = '';
+                }, 3000);
+            }
+        });
     }
-  });
-}, { threshold: 0.1 });
 
-document.querySelectorAll('.product-card, .course-card, .step, .story-card, .value, .h-stat').forEach(el => {
-  el.style.opacity = '0';
-  el.style.transform = 'translateY(24px)';
-  el.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
-  observer.observe(el);
+    // --- Gift Cards Parallax Effect ---
+    const giftSection = document.querySelector('.gift-section');
+    if (giftSection) {
+        window.addEventListener('scroll', () => {
+            const rect = giftSection.getBoundingClientRect();
+            const progress = 1 - (rect.top / window.innerHeight);
+            if (progress > 0 && progress < 2) {
+                const cards = document.querySelectorAll('.gift-card-item');
+                cards.forEach((card, i) => {
+                    const offset = (progress - 0.5) * (10 + i * 5);
+                    card.style.transform = card.style.transform.replace(/translateY\([^)]*\)/, '') + ` translateY(${offset}px)`;
+                });
+            }
+        });
+    }
 });
